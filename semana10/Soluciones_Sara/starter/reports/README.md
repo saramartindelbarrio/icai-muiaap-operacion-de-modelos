@@ -59,13 +59,13 @@ Los 782 fallos registrados corresponden a respuestas HTTP `429`: 690 en predicci
 - Si quisieras medir la capacidad del servicio y no la política de cuotas, ¿qué
   cliente y qué límite usarías?
 
-El cliente front tenía un límite de 60 peticiones por minuto, mientras que Locust realizó 852 solicitudes de predicción, contando válidas e inválidas.
+El cliente front tenía un límite de 60 peticiones por minuto, mientras que Locust realizó 842 solicitudes de predicción, contando válidas e inválidas.
 De ellas, 60 fueron admitidas por el control de cuota: 56 predicciones válidas y 4 peticiones inválidas que recibieron correctamente HTTP 422.
-Las otras 792 fueron rechazadas con HTTP 429, lo que demuestra que el límite de peticiones se aplicó durante la prueba.
-En las predicciones válidas, el porcentaje de rechazos fue del 92,57 %, coherente con la diferencia entre la demanda simulada y la cuota disponible.
+Las otras 782 fueron rechazadas con HTTP 429, lo que demuestra que el límite de peticiones se aplicó durante la prueba.
+En las predicciones válidas, el porcentaje de rechazos fue del 92,49 %, coherente con la diferencia entre la demanda simulada y la cuota disponible.
 
 GET /health tuvo una latencia p50 de 5 ms y p95 de 8 ms, frente a 7 ms y 13 ms de POST /v1/predictions.
-/health no requiere autenticación ni rate limiting y completó sus 88 peticiones sin fallos.
+/health no requiere autenticación ni rate limiting y completó sus 86 peticiones sin fallos.
 Los tiempos de predicción deben interpretarse con cautela, porque muchas solicitudes recibieron rápidamente un 429 sin ejecutar el modelo.
 
 Con dos workers y un contador en memoria por proceso, cada worker mantendría su propio contador; por tanto, el límite efectivo podría superar las 60 peticiones por minuto si el tráfico se repartiera entre ambos.
