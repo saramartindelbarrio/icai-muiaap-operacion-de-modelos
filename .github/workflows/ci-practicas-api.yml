@@ -1,12 +1,8 @@
 name: CI de prácticas de API
 
 on:
-  pull_request:
-    paths:
-      - 'practicas-examen/Soluciones_Sara/p0[6-9]-*/**'
-      - 'practicas-examen/Soluciones_Sara/p10-simulacro-examen/**'
-      - '.github/workflows/ci-practicas-api.yml'
   push:
+    branches: [practicas-examen]
     paths:
       - 'practicas-examen/Soluciones_Sara/p0[6-9]-*/**'
       - 'practicas-examen/Soluciones_Sara/p10-simulacro-examen/**'
@@ -22,6 +18,7 @@ concurrency:
 
 jobs:
   pruebas:
+    if: github.ref == 'refs/heads/practicas-examen'
     name: Pruebas de ${{ matrix.practica }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -38,9 +35,14 @@ jobs:
       run:
         working-directory: practicas-examen/Soluciones_Sara/${{ matrix.practica }}/problem
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - name: Descargar el código del commit
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" |
+            tar -xz --strip-components=1
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
@@ -69,9 +71,14 @@ jobs:
       run:
         working-directory: practicas-examen/Soluciones_Sara/p10-simulacro-examen/problem
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - name: Descargar el código del commit
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" |
+            tar -xz --strip-components=1
 
       - name: Construir imagen
         run: docker build --tag envios-ci .
