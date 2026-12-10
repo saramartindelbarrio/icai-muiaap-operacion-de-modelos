@@ -1,0 +1,5 @@
+
+#Carpetas a ignorar
+models/
+.venv/
+__pycache__/
