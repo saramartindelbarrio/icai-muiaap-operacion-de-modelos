@@ -1,0 +1,87 @@
+name: CI de prácticas de API
+
+on:
+  pull_request:
+    paths:
+      - 'practicas-examen/Soluciones_Sara/p0[6-9]-*/**'
+      - 'practicas-examen/Soluciones_Sara/p10-simulacro-examen/**'
+      - '.github/workflows/ci-practicas-api.yml'
+  push:
+    paths:
+      - 'practicas-examen/Soluciones_Sara/p0[6-9]-*/**'
+      - 'practicas-examen/Soluciones_Sara/p10-simulacro-examen/**'
+      - '.github/workflows/ci-practicas-api.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    name: Pruebas de ${{ matrix.practica }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        practica:
+          - p06-fastapi
+          - p07-errores-docs
+          - p08-api-key
+          - p09-streamlit-api
+          - p10-simulacro-examen
+    defaults:
+      run:
+        working-directory: practicas-examen/Soluciones_Sara/${{ matrix.practica }}/problem
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: '0.13.13'
+          require-checksums: true
+          enable-cache: true
+          cache-dependency-glob: practicas-examen/Soluciones_Sara/${{ matrix.practica }}/problem/uv.lock
+
+      - name: Instalar Python y dependencias
+        run: |
+          uv python install
+          uv sync --locked --dev
+
+      - name: Comprobar código con Ruff
+        run: uvx --from ruff==0.17.6 ruff check --isolated --select E4,E7,E9,F63,F7,F82 app src frontend
+
+      - name: Ejecutar pytest
+        run: uv run --locked --no-sync pytest -q
+
+  contenedor:
+    name: Docker y HTTP de P10
+    needs: pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: practicas-examen/Soluciones_Sara/p10-simulacro-examen/problem
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Construir imagen
+        run: docker build --tag envios-ci .
+
+      - name: Comprobar arranque, health y OpenAPI
+        shell: bash
+        run: |
+          docker run --detach --name envios-ci --publish 127.0.0.1:8000:8000 envios-ci
+          trap 'docker logs envios-ci; docker rm -f envios-ci' EXIT
+          curl --fail --silent --show-error --retry 20 --retry-all-errors \
+            --retry-delay 1 --max-time 5 http://127.0.0.1:8000/health
+          curl --fail --silent --show-error --max-time 5 http://127.0.0.1:8000/openapi.json |
+            python3 -c 'import json, sys; assert "post" in json.load(sys.stdin)["paths"]["/predict"]'
