@@ -2,7 +2,7 @@ name: CI de prácticas de API
 
 on:
   push:
-    branches: [practicas-examen]
+    branches: ['feature/practicasexamen']
     paths:
       - 'practicas-examen/Soluciones_Sara/p0[6-9]-*/**'
       - 'practicas-examen/Soluciones_Sara/p10-simulacro-examen/**'
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   pruebas:
-    if: github.ref == 'refs/heads/practicas-examen'
+    if: github.ref == 'refs/heads/feature/practicasexamen'
     name: Pruebas de ${{ matrix.practica }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
